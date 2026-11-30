@@ -99,6 +99,17 @@ for (const width of [320, 375, 768, 919, 1440, 1920]) {
       await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.goto('/notes/column-and-constraint-generation/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Benders-Dual Cuts and Column-and-Constraint Generation');
+    await expect(page.locator('.katex-error')).toHaveCount(0);
+    await expect(page.locator('.katex-display')).toHaveCount(16);
+    await expect(page.locator('.prose table')).toHaveCount(7);
+    await expect(page.locator('.ccg-figure img')).toHaveCount(1);
+    for (const image of await page.locator('.ccg-figure img').all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.goto('/notes/guided-llm-sampling/');
     await expect(page.locator('.prose table')).toHaveCount(6);
     await expect(page.locator('.katex-error')).toHaveCount(0);
@@ -127,8 +138,8 @@ for (const width of [320, 375, 768, 919, 1440, 1920]) {
 test('search, counts, literal input, sorting, and article return state', async ({ page }) => {
   await page.goto('/#notes');
   const search = page.getByRole('searchbox');
-  await expect(page.locator('.note-card')).toHaveCount(11);
-  await expect(page.locator('.note-card').first()).toContainText('Nov 16, 2026');
+  await expect(page.locator('.note-card')).toHaveCount(12);
+  await expect(page.locator('.note-card').first()).toContainText('Nov 29, 2026');
   await page.locator('#note-sort').click();
   await expect(page.locator('.note-card').first()).toContainText('Nov 1, 2023');
   await search.fill('better reasoning');
@@ -152,7 +163,7 @@ test('search, counts, literal input, sorting, and article return state', async (
   await expect(page.locator('#note-empty')).toBeVisible();
   await expect(page.locator('#note-list img')).toHaveCount(0);
   await search.fill('   ');
-  await expect(page.locator('.note-card')).toHaveCount(11);
+  await expect(page.locator('.note-card')).toHaveCount(12);
 });
 test('desktop preview titles, descriptions, and arrows share baselines', async ({ page }) => {
   for (const width of [919, 1440]) {
@@ -187,7 +198,7 @@ test('articles and all notes remain readable without JavaScript', async ({ brows
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:4322/');
-  await expect(page.locator('.note-card')).toHaveCount(11);
+  await expect(page.locator('.note-card')).toHaveCount(12);
   await expect(page.locator('#primary-nav')).toBeVisible();
   await page.goto('http://127.0.0.1:4322/notes/turboquant/');
   await expect(page.locator('.katex-display')).toHaveCount(28);
