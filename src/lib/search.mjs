@@ -28,6 +28,6 @@ export function searchPosts(posts, input = '', order = 'desc') {
     const count = matches.reduce((sum, values) => sum + values.length, 0);
     if (query && !count) return [];
     const firstField = matches.findIndex((values) => values.length);
-    return [{ ...post, count, excerpt: query ? excerpt(fields[firstField], matches[firstField][0], query.length) : excerpt(post.text) }];
+    return [{ ...post, count, excerpt: query ? excerpt(fields[firstField], matches[firstField][0], query.length) : excerpt(post.text.replace(/^Introduction /, '')) }];
   }).sort((a, b) => (order === 'asc' ? 1 : -1) * (Date.parse(a.date) - Date.parse(b.date)) || a.id.localeCompare(b.id));
 }

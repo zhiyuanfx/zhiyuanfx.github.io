@@ -7,23 +7,15 @@ for (const width of [320, 375, 768, 919, 1440, 1920]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const order = await page.locator('section[data-section]').evaluateAll(nodes => nodes.map(n => n.id));
     expect(order).toEqual(['about','research','projects','experience','publications','notes']);
-    if (width < 760) {
-      const portrait = await page.locator('.portrait-frame').boundingBox();
-      const intro = await page.locator('.intro').boundingBox();
-      expect(portrait!.y + portrait!.height).toBeLessThan(intro!.y + 1);
-      await page.locator('.site-header').getByRole('button', { name: 'Menu' }).click();
-      await expect(page.locator('#primary-nav')).toBeVisible();
-      await page.locator('#primary-nav').getByRole('link', { name: 'Projects' }).click();
-      await expect(page.locator('#primary-nav')).not.toBeVisible();
-      await expect(page).toHaveURL(/#projects$/);
-    }
-    const projectCards = await page.locator('.project-card').evaluateAll(nodes => nodes.map(node => {
-      const rect = node.getBoundingClientRect();
-      return { top: rect.top, bottom: rect.bottom };
-    }));
-    for (let i = 1; i < projectCards.length; i++) {
-      expect(projectCards[i].top - projectCards[i - 1].bottom).toBeGreaterThanOrEqual(24);
-    }
+    // Every section is one tap away at every width, and the labels never overlap.
+    const labels = await page.locator('#primary-nav a').evaluateAll(nodes => nodes.map(n => { const r = n.getBoundingClientRect(); return { left: r.left, right: r.right }; }));
+    expect(labels).toHaveLength(6);
+    expect(labels[0].left).toBeGreaterThanOrEqual(0);
+    expect(labels[5].right).toBeLessThanOrEqual(width);
+    for (let i = 1; i < labels.length; i++) expect(labels[i].left).toBeGreaterThanOrEqual(labels[i - 1].right - .5);
+    await page.locator('#primary-nav').getByRole('link', { name: 'Projects' }).click();
+    await expect(page).toHaveURL(/#projects$/);
+    await expect(page.locator('#primary-nav a[aria-current]')).toHaveText('Projects');
     await page.goto('/notes/webull-auto-trading/');
     await expect(page.locator('.trading-framework')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -117,7 +109,7 @@ for (const width of [320, 375, 768, 919, 1440, 1920]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('.article-subtitle')).toHaveCount(0);
     await expect(page.locator('.article-meta time')).toHaveText('Mar 15, 2026');
-    await expect(page.locator('.article-header .tags span')).toHaveText(['Power Sampling', 'MCMC', 'LLM']);
+    await expect(page.locator('.article-header .tags li')).toHaveText(['Power Sampling', 'MCMC', 'LLM']);
     await expect(page.locator('.sampling-figure img')).toHaveCount(2);
     const diagram = page.locator('.sampling-figure img').first();
     await diagram.scrollIntoViewIfNeeded();
@@ -164,18 +156,6 @@ test('search, counts, literal input, sorting, and article return state', async (
   await expect(page.locator('#note-list img')).toHaveCount(0);
   await search.fill('   ');
   await expect(page.locator('.note-card')).toHaveCount(12);
-});
-test('desktop preview titles, descriptions, and arrows share baselines', async ({ page }) => {
-  for (const width of [919, 1440]) {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/');
-    for (const selector of ['h3', 'p', '.work-arrow']) {
-      const boxes = await page.locator('.work-card ' + selector).evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().y));
-      expect(Math.max(...boxes) - Math.min(...boxes)).toBeLessThan(1);
-    }
-    await page.locator('.selected-work').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: test.info().outputPath(`research-previews-${width}.png`) });
-  }
 });
 test('keyboard navigation, reduced motion, and all local resources', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -230,7 +210,7 @@ test('linked research, project, experience, and publication cards share the corr
   await expect(page).toHaveURL(/\/notes\/llm-sparsity\//);
   await page.locator('.back-link').first().click();
   await expect(page).toHaveURL(/#research$/);
-  const arxiv = page.locator('.publication:nth-of-type(2) .tag-link');
+  const arxiv = page.locator('.publication:nth-of-type(2) .paper-link');
   await expect(arxiv).toHaveAttribute('href', 'https://arxiv.org/abs/2503.15878');
   await expect(arxiv).toHaveAttribute('target', '_blank');
   expect(await arxiv.evaluate(el => getComputedStyle(el).zIndex)).toBe('2');

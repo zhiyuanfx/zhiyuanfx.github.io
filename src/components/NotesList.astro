@@ -1,18 +1,19 @@
 ---
+import Tags from './Tags.astro';
 import { getPosts, formatDate } from '../lib/posts';
 import { searchPosts } from '../lib/search.mjs';
 const posts = await getPosts();
 ---
-<div class="note-controls">
-  <label class="search-label"><span class="sr-only">Search note titles, keywords, and content</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="note-search" type="search" placeholder="Search notes, ideas, keywords…" autocomplete="off" /></label>
+<div class="panel note-controls">
+  <input id="note-search" type="search" placeholder="Search notes, ideas, keywords…" aria-label="Search note titles, keywords, and content" autocomplete="off" />
   <button id="note-sort" class="sort-toggle" type="button" data-order="desc" aria-label="Sort by date: latest first. Switch to oldest first" title="Sort by" aria-pressed="false"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><g class="sort-up"><path d="M9 23V5m-5 5 5-5 5 5"/></g><g class="sort-down"><path d="M23 5v18m-5-5 5 5 5-5"/></g></svg></button>
+  <p id="note-status" class="note-status" aria-live="polite" aria-atomic="true">{posts.length} notes</p>
 </div>
-<p id="note-status" class="note-status" aria-live="polite" aria-atomic="true">{posts.length} notes</p>
 <div id="note-list">
-  {searchPosts(posts).map((post) => <article class="note-card linked-card"><div class="note-copy"><h3><a class="card-link" data-note-link href={post.url}>{post.title}</a></h3><div class="note-date"><time datetime={post.date}>{formatDate(post.date)}</time></div><p class="note-excerpt">{post.excerpt}</p><div class="tags">{post.keywords.map((keyword: string) => <span>{keyword}</span>)}{post.highlight && <span class="result-tag">{post.highlight}</span>}</div></div></article>)}
+  {searchPosts(posts).map((post) => <article class="panel note-card linked-card"><time datetime={post.date}>{formatDate(post.date)}</time><h3><a class="card-link" data-note-link href={post.url}>{post.title}</a></h3><p class="note-excerpt">{post.excerpt}</p><Tags keywords={post.keywords} results={post.highlight ? [post.highlight] : []} label="Note keywords" /></article>)}
 </div>
-<p id="note-empty" class="empty-state" hidden>No notes match your search. Try another word or clear the search.</p>
-<noscript><p class="muted">All notes are listed newest first. Enable JavaScript to search and change their order.</p></noscript>
+<p id="note-empty" class="panel empty-state" hidden>No notes match your search. Try another word or clear the search.</p>
+<noscript><p class="panel">All notes are listed newest first. Enable JavaScript to search and change their order.</p></noscript>
 <script is:inline id="note-index" type="application/json" set:html={JSON.stringify(posts).replace(/</g, '\\u003c')} />
 <script>
   import { searchPosts, occurrences } from '../lib/search.mjs';
@@ -52,16 +53,14 @@ const posts = await getPosts();
     }
     const fragment = document.createDocumentFragment();
     for (const post of results) {
-      const card = element('article', 'note-card linked-card');
-      const date = element('div', 'note-date');
+      const card = element('article', 'panel note-card linked-card');
       const time = document.createElement('time');
       time.dateTime = post.date;
       time.textContent = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(post.date));
-      date.append(time);
-      const copy = element('div', 'note-copy');
-      const tags = element('div', 'tags');
-      post.keywords.forEach((keyword: string) => { const tag = element('span', ''); highlight(tag, keyword, query); tags.append(tag); });
-      if (post.highlight) { const result = element('span', 'result-tag'); highlight(result, post.highlight, query); tags.append(result); }
+      const tags = element('ul', 'tags');
+      tags.setAttribute('aria-label', 'Note keywords');
+      post.keywords.forEach((keyword: string) => { const tag = element('li', ''); highlight(tag, keyword, query); tags.append(tag); });
+      if (post.highlight) { const result = element('li', 'result-tag'); highlight(result, post.highlight, query); tags.append(result); }
       const heading = element('h3', '');
       const link = document.createElement('a');
       link.className = 'card-link';
@@ -73,11 +72,12 @@ const posts = await getPosts();
       highlight(link, post.title, query);
       heading.append(link);
       const preview = element('p', 'note-excerpt'); highlight(preview, post.excerpt, query);
-      copy.append(heading, date, preview);
-      if (query) copy.append(element('p', 'match-count', `${post.count} occurrence${post.count === 1 ? '' : 's'}`));
-      copy.append(tags);
-      card.append(copy); fragment.append(card);
+      card.append(time, heading, preview);
+      if (query) card.append(element('p', 'match-count', `${post.count} occurrence${post.count === 1 ? '' : 's'}`));
+      card.append(tags);
+      fragment.append(card);
     }
+    list.classList.toggle('searching', Boolean(query));
     list.replaceChildren(fragment);
     empty.hidden = results.length !== 0;
     status.textContent = query ? `${results.length} note${results.length === 1 ? '' : 's'} matching “${query}”` : `${data.length} notes`;

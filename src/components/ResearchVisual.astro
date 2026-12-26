@@ -1,8 +1,10 @@
 ---
-interface Props { type: string }
+interface Props { type: 'network' | 'paths' | 'contours' }
 const { type } = Astro.props;
+// Crops the empty margin around each drawing, so it lines up with the text and panel edges.
+const viewBox = { network: '15 26 206 138', paths: '17 4 206 153', contours: '11 31.5 219 122.5' }[type];
 ---
-<svg class:list={['research-visual', type]} viewBox="0 0 240 180" fill="none" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+<svg class:list={['research-visual', type]} {viewBox} fill="none" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
   {type === 'network' && <>
     <g stroke="currentColor" stroke-width="1.4">
       <circle cx="22" cy="40" r="6"/><circle cx="22" cy="64" r="6"/>

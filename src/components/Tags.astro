@@ -1,0 +1,5 @@
+---
+interface Props { keywords: string[]; results?: string[]; label?: string }
+const { keywords, results = [], label } = Astro.props;
+---
+<ul class="tags" aria-label={label}>{keywords.map((keyword) => <li>{keyword}</li>)}{results.map((result) => <li class="result-tag">{result}</li>)}</ul>

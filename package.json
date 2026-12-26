@@ -16,7 +16,9 @@
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.2.4",
+    "@fontsource-variable/archivo": "^5.3.1",
     "astro": "^7.2.9",
+    "d3-contour": "^4.0.3",
     "katex": "^0.16.47",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
@@ -29,6 +31,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@playwright/test": "^1.63.0",
+    "@types/d3-contour": "^3.0.6",
     "typescript": "^6.0.3"
   }
 }

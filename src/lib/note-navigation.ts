@@ -49,6 +49,7 @@ export function setupNoteNavigation() {
         // NotesList has now restored the same filter/order and therefore the same layout.
         window.scrollTo({ top: position.y, behavior: 'instant' });
         document.querySelectorAll<HTMLAnchorElement>('a[data-note-link]')[position.linkIndex]?.focus({ preventScroll: true });
+        window.dispatchEvent(new Event('note-position-restored'));
         document.documentElement.classList.remove('restoring-position');
       }));
     };

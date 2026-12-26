@@ -20,9 +20,21 @@ npm run preview
 
 ## Edit portfolio content
 
-Update `src/data/profile.ts` for the introduction, contact links, news, research, projects, experience, education, and publication. The portrait, capybara illustration, and downloadable résumé live in `src/assets/`. Main styling is in `src/styles/global.css`.
+Update `src/data/profile.ts` for the introduction, contact links, news, research, projects, experience, education, and publication. Research and project cards show the one-to-two-line `summary`; the longer `description` and `detail` are kept there but not displayed. To add a CV, put the PDF in `public/documents/` and set `profile.cv` to its path; until then the contact row says "Coming soon".
+
+The portrait, drawings, and downloadable résumé live in `src/assets/`. `src/styles/global.css` holds the shared and note styles, and `src/styles/home.css` the homepage.
 
 The collection contains research and project write-ups, including placeholders for upcoming notes. Research, experience, and publication entries share related notes through `noteId` in the profile data. The homepage build checks that every referenced note exists.
+
+## The descent
+
+The homepage is one long contour map. A mandarin rolls down a route from the summit beside the introduction to the capybara in the footer as the page scrolls, and the top bar shows the same descent from the side. The code is in `src/lib/descent/`:
+
+- `route.ts` plans the route from the positions of the panels. It always runs downhill, on the side opposite `data-side`.
+- `terrain.ts` builds the height field around the route and draws it with `d3-contour`.
+- `home.ts` ties the mandarin, the top bar, and section links to the scroll position. `note.ts` does the same for a note's contents list, which lists its `##` headings.
+
+The map is recalculated whenever the page changes size, so adding or removing content needs no other change. With reduced motion the mandarin follows the scroll directly, and without JavaScript the page shows a plain gradient.
 
 ## Add a local note post
 
@@ -54,7 +66,7 @@ The filename determines the URL: `/notes/my-new-note/`. Titles, valid dates, and
 
 Astro loads these files from disk and generates pages during the build. All files in this directory are published when deployed; keep unfinished private drafts outside it. Updating Markdown locally updates the development preview. A deployed site changes after another build and deployment.
 
-Math uses bundled KaTeX, with no external script or font request required. Inline `$...$` and block `$$...$$` support KaTeX's LaTeX subset, including `aligned`, `bmatrix`, fractions, sums, and integrals. Wide display equations scroll locally. Unsupported commands should be corrected before publishing; KaTeX is not a full TeX engine.
+Math uses bundled KaTeX and the text font (Archivo) is bundled too, with no external script or font request required. Inline `$...$` and block `$$...$$` support KaTeX's LaTeX subset, including `aligned`, `bmatrix`, fractions, sums, and integrals. Wide display equations scroll locally. Unsupported commands should be corrected before publishing; KaTeX is not a full TeX engine.
 
 ## Search behavior
 
@@ -72,12 +84,12 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Browser tests exercise 320, 375, 768, 1440, and 1920 pixel widths, math overflow, navigation, filtering, sorting, return state, and reduced motion.
+Browser tests exercise widths from 320 to 1920 pixels, math overflow, navigation, filtering, sorting, return state, reduced motion, and the descent: the route only goes down, stays clear of the panels, and ends on the capybara.
 
 ## Deploy
 
 The existing `.github/workflows/deploy.yml` builds and deploys to GitHub Pages on pushes to `main` or manual workflow dispatch. The configured production URL is `https://zhiyuanfx.github.io`. This implementation does not publish anything automatically from your local workspace; committing and pushing to `main` will trigger the existing workflow.
 
-The footer last-update date is explicit in `profile.lastUpdated`; update it when revising site content. The footer illustration currently reuses the supplied capybara as a placeholder for a future asset.
+The footer last-update date is explicit in `profile.lastUpdated`; update it when revising site content.
 
 Notes may include an optional `subtitle` frontmatter field; it appears immediately below the main title.

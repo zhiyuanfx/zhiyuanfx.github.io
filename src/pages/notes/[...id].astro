@@ -3,19 +3,30 @@ import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import QhdVisuals from '../../components/QhdVisuals.astro';
+import Tags from '../../components/Tags.astro';
+import mandarin from '../../assets/descent/mandarin-rolling.webp';
 import { formatDate } from '../../lib/posts';
 import 'katex/dist/katex.min.css';
 export async function getStaticPaths() { return (await getCollection('notes')).map((post) => ({ params: { id: post.id }, props: { post } })); }
 interface Props { post: CollectionEntry<'notes'> }
 const { post } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const contents = headings.filter((heading) => heading.depth === 2);
 const authors = (post.data.authors ?? ['Zhiyuan Jia']).join(', ');
 const isQhdNote = post.id === 'quantum-hamiltonian-descent';
 ---
 <SiteLayout title={post.data.title} description={`Notes by ${authors} on ${post.data.keywords.join(', ')}.`} article>
-  <article class="article-shell">
-    <a class="text-link back-link" href="/#notes">← Return</a>
-    <header class="article-header"><h1>{post.data.title}</h1>{post.data.subtitle && <p class="article-subtitle">{post.data.subtitle}</p>}<div class="article-meta"><span>{authors}</span><time datetime={post.data.date.toISOString()}>{post.data.dateLabel ?? formatDate(post.data.date)}</time></div><div class="tags">{post.data.keywords.map((keyword) => <span>{keyword}</span>)}{post.data.highlight && <span class="result-tag">{post.data.highlight}</span>}</div></header>
-    <div class:list={["prose", { "qiprune-prose": post.id === "llm-sparsity", "awq-prose": post.id === "awq" }]}><Content />{isQhdNote && <QhdVisuals />}</div>
-  </article>
+  <svg id="backdrop" slot="ground" aria-hidden="true"></svg>
+  <div class="shell article-shell">
+    <article class="sheet">
+      <a class="back-link" href="/#notes">← Return</a>
+      <header class="article-header"><h1>{post.data.title}</h1>{post.data.subtitle && <p class="article-subtitle">{post.data.subtitle}</p>}<p class="article-meta"><span>{authors}</span> · <time datetime={post.data.date.toISOString()}>{post.data.dateLabel ?? formatDate(post.data.date)}</time></p><Tags keywords={post.data.keywords} results={post.data.highlight ? [post.data.highlight] : []} label="Keywords" /></header>
+      <div class:list={["prose", { "qiprune-prose": post.id === "llm-sparsity", "awq-prose": post.id === "awq" }]}><Content />{isQhdNote && <QhdVisuals />}</div>
+    </article>
+    {contents.length > 0 && <aside><nav class="contents" aria-label="On this page"><svg aria-hidden="true"><path class="ahead" /><path class="done" /></svg>{contents.map((heading) => <a href={`#${heading.slug}`}>{heading.text}</a>)}<img src={mandarin.src} width="34" height="34" alt="" /></nav></aside>}
+  </div>
 </SiteLayout>
+<script>
+  import { startNote } from '../../lib/descent/note';
+  startNote();
+</script>
