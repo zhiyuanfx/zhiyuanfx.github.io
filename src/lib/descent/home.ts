@@ -17,6 +17,8 @@ export function startDescent() {
 
   let route: Route, pace: XY[] = [], size = 0, rollingSize = 0, max = 1, leaves = 0, width = 0, height = 0, current = scrollY;
   let stops: XY[] = [], line: XY[] = [], summit = 0;
+  // How far the fruit still is from where the scroll position puts it, after the window changed height.
+  let drift = 0;
 
   const padding = () => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
   const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
@@ -39,6 +41,7 @@ export function startDescent() {
     });
     rollingSize = narrow ? Math.min(size * .8, route.gutter * 1.5) : size * .8;
     max = maxScroll();
+    drift = 0;
     setPace(top + scrollY);
     drawTerrain(land, route, width, height);
     drawRoute();
@@ -101,7 +104,7 @@ export function startDescent() {
   }
 
   function place() {
-    const { points, legs, end, at, find } = route, progress = clamp(current / max, 0, 1), spot = at(depthAt(clamp(current, 0, max)));
+    const { points, legs, end, at, find } = route, progress = clamp(current / max, 0, 1), spot = at(depthAt(current) + drift);
     const landing = ease(clamp((progress - .975) / .025, 0, 1)), lastTurn = legs[legs.length - 1].b, total = points[points.length - 1].turn;
     const diameter = rollingSize + (size - rollingSize) * ease(clamp((spot.y - lastTurn) / (end.y - lastTurn), 0, 1));
     // A whole number of turns, so the stem is on top when the drawn mandarin takes over in the footer.
@@ -128,13 +131,15 @@ export function startDescent() {
   // Follow the scroll with a little weight, so a wheel click reads as a roll.
   let frame = 0, last = 0;
   function tick(time: number) {
-    const elapsed = Math.min(50, time - last || 16), gap = scrollY - current;
+    const elapsed = Math.min(50, time - last || 16), shrink = (gap: number) => calm.matches || Math.abs(gap) < .4 ? 0 : gap * Math.exp(-elapsed / 85);
     last = time;
-    current += calm.matches || Math.abs(gap) < .4 ? gap : gap * (1 - Math.exp(-elapsed / 85));
+    current = scrollY - shrink(scrollY - current);
+    drift = shrink(drift);
     place();
-    frame = current === scrollY ? 0 : requestAnimationFrame(tick);
+    frame = current === scrollY && !drift ? 0 : requestAnimationFrame(tick);
   }
-  addEventListener('scroll', () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } }, { passive: true });
+  const roll = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } };
+  addEventListener('scroll', roll, { passive: true });
   // Coming back from a note: start where the reader left off instead of rolling down from the summit.
   addEventListener('note-position-restored', () => { current = scrollY; place(); });
 
@@ -173,5 +178,14 @@ export function startDescent() {
     clearTimeout(wait);
     wait = window.setTimeout(() => { current = scrollY; survey(); }, 120);
   }).observe(world);
-  addEventListener('resize', () => { max = maxScroll(); drawProfile(); place(); });
+  // Phones hide and show the address bar while scrolling. That changes the window height, and with it the scroll position
+  // where the page ends, so the pace has to follow or the fruit stops short of the capybara.
+  addEventListener('resize', () => {
+    const before = depthAt(current) + drift;
+    max = maxScroll();
+    setPace(world.getBoundingClientRect().top + scrollY);
+    drift = before - depthAt(current);
+    drawProfile();
+    roll();
+  });
 }

@@ -59,6 +59,34 @@ test('the mandarin waits at the summit with an arrow and lands on the capybara',
   await expect(page.locator('.hint')).toHaveCSS('opacity', '1');
 });
 
+// A phone's address bar hides and shows while scrolling: the window changes height but the page does not.
+for (const [width, short, tall] of [[390, 760, 840], [1440, 760, 900]]) {
+  test(`the mandarin still lands after the window changes height at ${width}px`, async ({ page }) => {
+    const miss = async () => {
+      await settle(page);
+      const fruit = await fruitBox(page), pet = (await page.locator('#pet').boundingBox())!;
+      return Math.hypot(fruit.x - (pet.x + pet.width * .2288), fruit.y - (pet.y + pet.height * .11875));
+    };
+    await page.setViewportSize({ width, height: short });
+    await page.goto('/');
+    const length = await page.evaluate(() => document.documentElement.scrollHeight);
+    await jump(page, .5);
+    await settle(page);
+    // Hidden on the way down.
+    await page.setViewportSize({ width, height: tall });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(length);
+    await jump(page, 1);
+    expect(await miss()).toBeLessThan(1);
+    // Shown on the way up, then hidden only after reaching the end.
+    await jump(page, .5);
+    await page.setViewportSize({ width, height: short });
+    await jump(page, 1);
+    expect(await miss()).toBeLessThan(1);
+    await page.setViewportSize({ width, height: tall });
+    expect(await miss()).toBeLessThan(1);
+  });
+}
+
 test('the top bar travels to each section, and Back returns to the previous one', async ({ page }) => {
   await page.goto('/');
   for (const name of ['Research', 'Publications', 'Notes', 'Experience']) {
