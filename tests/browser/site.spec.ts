@@ -230,3 +230,19 @@ test('whole note card opens article and restores exact position repeatedly, incl
   await page.goBack();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y, 0);
 });
+test('the introduction leaves no empty space under the photo', async ({ page }) => {
+  await page.goto('/');
+  for (const width of [820, 955, 1024, 1180, 1181, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const gap = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const photo = document.querySelector('.portrait')!.getBoundingClientRect(), bio = document.querySelector('.bio')!;
+      const text = document.createRange();
+      text.selectNodeContents(bio);
+      const below = [...text.getClientRects()].filter((line) => line.left < photo.right && line.top >= photo.bottom - 4);
+      return Math.min(bio.getBoundingClientRect().bottom, ...below.map((line) => line.top)) - photo.bottom;
+    });
+    // Wrapped text moves down in whole lines, so up to a line and a half (about 23px each) can stay open.
+    expect(Math.abs(gap), `gap at ${width}px`).toBeLessThan(36);
+  }
+});

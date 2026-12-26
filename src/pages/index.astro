@@ -31,7 +31,7 @@ for (const item of [...research, ...projects, ...experience, ...publications]) {
   {/* data-side is the side the panels sit on; the route runs down the other one. */}
   <section id="about" data-section aria-labelledby="about-heading">
     <div class="hero" data-side="l"><div class="shell"><div class="panel">
-      <Image class="portrait" src={portrait} alt="Portrait of Zhiyuan Jia" width={132} height={176} densities={[1, 2, 3]} loading="eager" fetchpriority="high" />
+      <Image class="portrait" src={portrait} alt="Portrait of Zhiyuan Jia" width={400} widths={[160, 264, 400, 600]} sizes="(max-width: 819px) 80px, (max-width: 1180px) 132px, 230px" loading="eager" fetchpriority="high" />
       <div class="intro">
         <h1 id="about-heading">{profile.name}</h1>
         <p class="bio" set:html={profile.bio} />
